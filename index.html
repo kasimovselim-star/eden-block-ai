@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<title>EDEN BLOCK AI</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#131b2b;--line:#29364d;--red:#f04455;--cyan:#6ee7f9;--muted:#9ba9bf}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#34203c 0,#090d18 50%);color:#f4f7fb;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:calc(12px + env(safe-area-inset-top)) 15px 12px;display:flex;align-items:center;gap:11px;border-bottom:1px solid #253149;background:#090d18eF;position:sticky;top:0;z-index:3}
+.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#ff6470,#9c1d47);display:grid;place-items:center;box-shadow:0 0 25px #f0445555;font-size:20px}
+h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.5px}header small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+main{max-width:620px;margin:auto;padding:14px 13px calc(28px + env(safe-area-inset-bottom))}
+.card{background:#131b2bea;border:1px solid var(--line);border-radius:18px;padding:13px;margin:12px 0;box-shadow:0 10px 35px #0002}
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.head strong{font-size:14px}.hint{font-size:11px;color:var(--muted)}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:420px;margin:0 auto;touch-action:manipulation}
+.cell{aspect-ratio:1;border:1px solid #34415a;border-radius:4px;background:#0b1220;padding:0;min-width:0}
+.cell.on{background:linear-gradient(145deg,#ff6574,#c3294f);border-color:#ff8c99;box-shadow:inset 0 1px #ffffff38}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+button{font:inherit;color:#fff;background:#202c42;border:1px solid #34435d;border-radius:11px;padding:10px 12px}
+button.primary{background:linear-gradient(135deg,#ef4659,#a51f48);border:0;font-weight:750}
+button:active{transform:scale(.98)}
+.pieces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.piecebox{background:#0d1422;border:1px solid #2a3850;border-radius:13px;padding:9px;min-width:0}
+.piecebox.active{border-color:var(--cyan);box-shadow:0 0 0 1px #6ee7f955}
+.piece-title{font-size:12px;color:#c5d0e0;margin-bottom:7px;display:flex;justify-content:space-between}
+.piecegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;max-width:112px;margin:auto}
+.pcell{aspect-ratio:1;border-radius:3px;background:#182337;border:1px solid #263650;padding:0}
+.pcell.on{background:#43bfd3;border-color:#9af3ff}
+.piecebox button{font-size:10px;padding:6px 5px;width:100%;margin-top:7px}
+.result{display:none}.result.show{display:block}
+.move{border:1px solid #2d3b53;background:#0d1422;border-radius:13px;padding:11px;margin:8px 0}
+.move b{color:#8deafa}.move p{margin:5px 0 0;color:#d4ddeb;font-size:13px;line-height:1.45}
+.status{font-size:12px;color:var(--muted)}.good{color:#83e5ad}.warn{color:#ffd27b}
+.legend{display:flex;gap:12px;justify-content:center;color:var(--muted);font-size:11px;margin-top:8px}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#25344a;padding:10px 14px;border-radius:12px;display:none;z-index:5;white-space:nowrap}
+</style></head>
+<body>
+<header><div class="logo">✦</div><div><h1>EDEN BLOCK AI</h1><small>BLOCK BLAST • SMART SOLVER</small></div><div style="margin-left:auto" class="status">10 × 10</div></header>
+<main>
+<section class="card">
+ <div class="head"><strong>01 · Игровое поле</strong><span class="hint">Нажимай клетки, чтобы отметить занятые</span></div>
+ <div id="board" class="board"></div>
+ <div class="legend"><span>■ занятая клетка</span><span>□ пустая клетка</span></div>
+ <div class="actions"><button id="clearBoard">Очистить поле</button><button id="fillDemo">Демо-поле</button><button id="undo">Отменить ход</button></div>
+</section>
+<section class="card">
+ <div class="head"><strong>02 · Три фигуры</strong><span class="hint">Выбери фигуру и собери её 4×4</span></div>
+ <div class="pieces" id="pieces"></div>
+ <p class="note">Нажми «Редактировать» под фигурой, затем включай клетки в сетке ниже. Можно задать любую форму. Пустая фигура будет пропущена.</p>
+ <div id="editorWrap" style="display:none;border-top:1px solid #2b3850;padding-top:11px;margin-top:10px">
+  <div class="head"><strong id="editTitle">Фигура 1</strong><button id="closeEditor">Готово</button></div>
+  <div id="editor" class="piecegrid" style="max-width:180px"></div>
+  <div class="actions"><button id="rotate">Повернуть ↻</button><button id="mirror">Отразить ↔</button><button id="resetPiece">Очистить фигуру</button></div>
+ </div>
+</section>
+<section class="card">
+ <div class="head"><strong>03 · Найти лучший ход</strong><span class="hint">Поиск последовательности</span></div>
+ <button class="primary" id="solve" style="width:100%;padding:13px">✦ НАЙТИ ЛУЧШУЮ КОМБИНАЦИЮ</button>
+ <div class="status" id="solverStatus" style="margin-top:9px">Введи поле и все доступные фигуры.</div>
+</section>
+<section class="card result" id="result">
+ <div class="head"><strong>Результат EDEN AI</strong><span class="good" id="score"></span></div>
+ <div id="moves"></div>
+ <p class="note">Координаты считаются от верхнего левого угла: строка 1, столбец 1. После каждого размещения проверь, какие линии очистились, затем переходи к следующей фигуре.</p>
+ <div class="actions"><button id="applyFirst" class="primary">Показать первый ход на поле</button><button id="resetHighlights">Сбросить подсветку</button></div>
+</section>
+<section class="card">
+ <div class="head"><strong>Как пользоваться</strong></div>
+ <p class="note">1. Перенеси занятые клетки с экрана Block Blast на поле выше.<br>2. Для каждой из трёх фигур нажми «Редактировать» и отметь клетки её формы.<br>3. Нажми поиск. EDEN BLOCK AI переберёт возможные порядки и размещения всех трёх фигур с учётом очистки заполненных строк и столбцов.<br>4. Повтори найденные ходы в игре вручную.</p>
+ <p class="note">Это помощник-решатель, а не взлом игры: он не подключается к Block Blast и не управляет iPhone автоматически.</p>
+</section>
+</main><div id="toast"></div>
+<script>
+const N=10;
+let board=Array(100).fill(0), pieces=[[],[],[]], editing=-1, best=null, lastBoard=null, highlight=[];
+const $=id=>document.getElementById(id);
+function coords(cells){return cells.map(i=>[Math.floor(i/4),i%4])}
+function normalize(cells){if(!cells.length)return [];let pts=coords(cells),mr=Math.min(...pts.map(p=>p[0])),mc=Math.min(...pts.map(p=>p[1]));return pts.map(([r,c])=>(r-mr)*4+(c-mc)).sort((a,b)=>a-b)}
+function renderBoard(){let el=$('board');el.innerHTML='';board.forEach((v,i)=>{let b=document.createElement('button');b.className='cell'+(v?' on':'')+(highlight.includes(i)?' hi':'');b.setAttribute('aria-label',`Строка ${Math.floor(i/10)+1}, столбец ${i%10+1}`);b.onclick=()=>{board[i]^=1;renderBoard()};el.append(b)})}
+function renderPieces(){let el=$('pieces');el.innerHTML='';pieces.forEach((p,i)=>{let box=document.createElement('div');box.className='piecebox'+(editing===i?' active':'');let title=document.createElement('div');title.className='piece-title';title.innerHTML=`<b>Фигура ${i+1}</b><span>${p.length} кл.</span>`;let grid=document.createElement('div');grid.className='piecegrid';for(let j=0;j<16;j++){let c=document.createElement('div');c.className='pcell'+(p.includes(j)?' on':'');grid.append(c)}let btn=document.createElement('button');btn.textContent='Редактировать';btn.onclick=()=>openEditor(i);box.append(title,grid,btn);el.append(box)})}
+function openEditor(i){editing=i;$('editorWrap').style.display='block';$('editTitle').textContent='Редактирование фигуры '+(i+1);renderEditor();renderPieces()}
+function renderEditor(){let el=$('editor');el.innerHTML='';for(let j=0;j<16;j++){let b=document.createElement('button');b.className='pcell'+(pieces[editing].includes(j)?' on':'');b.onclick=()=>{let s=new Set(pieces[editing]);s.has(j)?s.delete(j):s.add(j);pieces[editing]=[...s].sort((a,b)=>a-b);renderEditor();renderPieces()};el.append(b)}}
+function transform(type){let pts=coords(pieces[editing]);if(!pts.length)return;let next=pts.map(([r,c])=>type==='rot'?[c,3-r]:[r,3-c]);let mr=Math.min(...next.map(p=>p[0])),mc=Math.min(...next.map(p=>p[1]));pieces[editing]=next.map(([r,c])=>(r-mr)*4+c-mc);renderEditor();renderPieces()}
+function linesClear(b){let x=b.slice(),rows=[],cols=[];for(let r=0;r<10;r++)if(x.slice(r*10,r*10+10).every(Boolean))rows.push(r);for(let c=0;c<10;c++)if(Array.from({length:10},(_,r)=>x[r*10+c]).every(Boolean))cols.push(c);for(let r of rows)for(let c=0;c<10;c++)x[r*10+c]=0;for(let c of cols)for(let r=0;r<10;r++)x[r*10+c]=0;return {board:x,lines:rows.length+cols.length,rows:rows.length,cols:cols.length}}
+function placements(b,p){if(!p.length)return [{b,at:null,cleared:0,rows:0,cols:0}];let pts=coords(p),h=Math.max(...pts.map(x=>x[0]))+1,w=Math.max(...pts.map(x=>x[1]))+1,out=[];for(let r=0;r<=10-h;r++)for(let c=0;c<=10-w;c++){let ids=pts.map(([pr,pc])=>(r+pr)*10+c+pc);if(ids.some(id=>b[id]))continue;let x=b.slice();ids.forEach(id=>x[id]=1);let cl=linesClear(x);out.push({b:cl.board,at:[r,c],cells:ids,cleared:cl.lines,rows:cl.rows,cols:cl.cols})}return out}
+function evaluate(b,total,clears,used){let filled=b.reduce((a,v)=>a+v,0),heights=[];for(let c=0;c<10;c++){let h=0;for(let r=0;r<10;r++)if(b[r*10+c]){h=10-r;break}heights.push(h)}let rough=0;for(let c=0;c<9;c++)rough+=Math.abs(heights[c]-heights[c+1]);let holes=0;for(let c=0;c<10;c++){let seen=false;for(let r=0;r<10;r++){if(b[r*10+c])seen=true;else if(seen)holes++}}let empties=0;for(let r=0;r<10;r++){let n=0;for(let c=0;c<10;c++)if(!b[r*10+c])n++;empties+=Math.max(0,n-3)}return clears*120 + used*24 - filled*1.1 - rough*1.7 - holes*5 - empties*.25}
+function solve(){let active=pieces.map((p,i)=>({p:normalize(p),i})).filter(x=>x.p.length);if(!active.length){$('solverStatus').textContent='Сначала задай хотя бы одну фигуру.';return}
+let nodes=0,solutions=[];function dfs(b,remaining,path,clears,used){nodes++;if(!remaining.length){solutions.push({b,path,clears,used,score:evaluate(b,0,clears,used)});return}
+let any=false;for(let k=0;k<remaining.length;k++){let item=remaining[k],opts=placements(b,item.p);for(let op of opts){any=true;let rest=remaining.filter((_,j)=>j!==k);dfs(op.b,rest,[...path,{index:item.i,at:op.at,cells:op.cells,cleared:op.cleared,rows:op.rows,cols:op.cols}],clears+op.cleared,used+1)}}
+if(!any)solutions.push({b,path,clears,used,score:evaluate(b,0,clears,used)})}
+dfs(board,active,[],0,0);solutions.sort((a,b)=>b.score-a.score);best=solutions[0];$('result').classList.add('show');$('solverStatus').innerHTML=best.used===active.length?'<span class="good">Найдена последовательность для всех фигур.</span>':'<span class="warn">Не все фигуры помещаются. Найден лучший частичный вариант.</span>'; $('score').textContent=`${best.clears} линий · ${best.used}/${active.length} фигур`;let m=$('moves');m.innerHTML='';if(!best.path.length)m.innerHTML='<p class="note">Нет допустимых размещений. Проверь поле и формы фигур.</p>';best.path.forEach((x,step)=>{let d=document.createElement('div');d.className='move';let pos=x.at?`строка ${x.at[0]+1}, столбец ${x.at[1]+1}`:'пропуск';d.innerHTML=`<b>Ход ${step+1} — фигура ${x.index+1}</b><p>Поставь верхний левый угол фигуры: ${pos}. Очистится линий: ${x.cleared} (строк: ${x.rows}, столбцов: ${x.cols}).</p>`;m.append(d)});$('applyFirst').disabled=!best.path.length;window.scrollTo({top:$('result').offsetTop-80,behavior:'smooth'})}
+$('clearBoard').onclick=()=>{board.fill(0);highlight=[];renderBoard()};
+$('fillDemo').onclick=()=>{board.fill(0);for(let r=0;r<10;r++)for(let c=0;c<10;c++)if((r*7+c*3)%11<4)board[r*10+c]=1;renderBoard()};
+$('undo').onclick=()=>{if(lastBoard){board=lastBoard;lastBoard=null;renderBoard()}else toast('Отменять пока нечего')};
+$('closeEditor').onclick=()=>{$('editorWrap').style.display='none';editing=-1;renderPieces()};
+$('rotate').onclick=()=>transform('rot');$('mirror').onclick=()=>transform('mir');
+$('resetPiece').onclick=()=>{pieces[editing]=[];renderEditor();renderPieces()};
+$('solve').onclick=()=>{lastBoard=board.slice();solve()};
+$('applyFirst').onclick=()=>{if(!best?.path.length)return;let x=best.path[0];if(x.cells){x.cells.forEach(i=>board[i]=1);board=linesClear(board).board;highlight=x.cells;renderBoard();toast('Первый ход показан на поле')}};
+$('resetHighlights').onclick=()=>{highlight=[];renderBoard()};
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1900)}
+renderBoard();renderPieces();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
